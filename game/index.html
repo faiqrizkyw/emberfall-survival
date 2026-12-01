@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberfall — Survive the Rustjacks</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Emberfall: a first-person survival game. Gather by day, hold the fire by night."></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+
+<!-- In-game HUD -->
+<div id="hud" class="hidden">
+  <div class="topleft">
+    <canvas id="portrait" width="72" height="72" aria-hidden="true"></canvas>
+    <div class="vitals">
+      <div class="barline"><span class="barlabel">❤ Health</span><div class="bar"><div id="health-fill" class="fill health"></div></div><span id="health-num" class="barnum">100</span></div>
+      <div class="barline"><span class="barlabel">🍖 Hunger</span><div class="bar"><div id="hunger-fill" class="fill hunger"></div></div><span id="hunger-num" class="barnum">100</span></div>
+      <div id="objective" class="objective">Survive 5 nights — gather by day, hold the fire by night</div>
+    </div>
+  </div>
+  <div class="topright">
+    <div id="day-label" class="daylabel">Day 1 — Daylight</div>
+    <div class="bar timebar"><div id="time-fill" class="fill time"></div></div>
+    <div id="clock-label" class="clocklabel">☀️</div>
+    <canvas id="minimap" width="144" height="144" aria-label="Map of the vale"></canvas>
+    <div id="threat" class="threat calm">✓ Vale quiet — for now</div>
+  </div>
+  <div id="crosshair" class="crosshair">+</div>
+  <div class="bottombar">
+    <div class="inventory">
+      <div class="slot">🪵 <span id="inv-wood">0</span><label>Wood</label></div>
+      <div class="slot">🪨 <span id="inv-stone">0</span><label>Stone</label></div>
+      <div class="slot">⚙️ <span id="inv-scrap">0</span><label>Scrap</label></div>
+      <div class="slot">🫐 <span id="inv-berries">2</span><label>Berries</label></div>
+      <div class="slot">🔩 <span id="inv-bolts">24</span><label>Bolts</label></div>
+    </div>
+    <div class="keys">WASD move · Mouse look · Click shoot · E gather · F eat · T craft bolts · B build · Shift run · M mute · P pause</div>
+  </div>
+  <div id="buildbar" class="buildbar">
+    <div id="build-campfire" class="buildslot"><b>1 · Campfire</b><span class="cost"></span><i>light + warmth + heals</i></div>
+    <div id="build-barricade" class="buildslot"><b>2 · Barricade</b><span class="cost"></span><i>blocks Rustjacks</i></div>
+    <div id="build-snare" class="buildslot"><b>3 · Snare trap</b><span class="cost"></span><i>40 damage + roots</i></div>
+    <div class="buildhint">Click the glowing ground to build · B to close</div>
+  </div>
+  <div id="gather-wrap" class="gatherwrap"><div id="gather-fill" class="fill gather"></div><span>Gathering…</span></div>
+  <div id="build-error" class="builderror"></div>
+  <div id="toasts" class="toasts"></div>
+  <div id="banner" class="banner"></div>
+</div>
+
+<!-- Duel score bar -->
+<div id="duelbar" class="duelbar hidden">
+  <div id="duel-score" class="duelscore">Rin 0 — 0 Ash · first to 5</div>
+  <div class="duelkeys">P1 Rin — WASD + mouse + click &nbsp;·&nbsp; P2 Ash — arrows + / to shoot</div>
+</div>
+
+<!-- Title screen -->
+<div id="title" class="overlay">
+  <div class="panel">
+    <h1>EMBERFALL</h1>
+    <p class="tagline">Survive the Rustjacks</p>
+    <p class="story">The machine storm broke the vale and left it to the Rustjacks — feral
+    scrap-jackals with ember eyes. You are <b>Rin</b>, a salvager with a bolt-action
+    rifle and an empty pack. Gather wood, stone and scrap by day. Build a campfire,
+    raise barricades, set snares. When the sun drops, the pack comes hunting.
+    Live through <b>five nights</b> and the vale lets you go.</p>
+    <div class="controls">
+      <div><b>WASD</b> move · <b>Mouse</b> look · <b>Click</b> shoot · <b>Shift</b> run</div>
+      <div><b>E</b> gather · <b>F</b> eat a berry · <b>T</b> craft bolts from scrap</div>
+      <div><b>B</b> build menu · <b>1/2/3</b> campfire / barricade / snare · <b>P</b> pause · <b>M</b> mute</div>
+      <div><b>2</b> or the button below — local 2-player duel on one keyboard</div>
+    </div>
+    <div class="buttons">
+      <button id="btn-survive" class="primary">⛺ Survive — 5 nights</button>
+      <button id="btn-duel">⚔️ Duel — 2 players, 1 keyboard</button>
+    </div>
+    <p id="best-label" class="best">Best: 0 nights survived</p>
+    <p class="fine">An original game. Own art, sounds and names — no borrowed game, no network, nothing leaves your machine.</p>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="pause" class="overlay hidden">
+  <div class="panel small">
+    <h2>Paused</h2>
+    <p>The vale waits. The jacks do not — but they wait too, for now.</p>
+    <p class="keys">P or Esc to keep going · M to mute</p>
+  </div>
+</div>
+
+<!-- Game over -->
+<div id="over" class="overlay hidden">
+  <div class="panel small">
+    <h2>The vale keeps you</h2>
+    <p id="over-stats" class="stats"></p>
+    <p>Five nights is a long time to stay lucky. Gather more by day, build
+    closer to the fire, and spend scrap on bolts before the dark.</p>
+    <div class="buttons">
+      <button id="btn-again" class="primary">↻ Try again</button>
+      <button id="btn-title">Title screen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Victory -->
+<div id="win" class="overlay hidden">
+  <div class="panel small">
+    <h2>☀️ Dawn of the sixth day</h2>
+    <p>You lived through all five nights. The pack is gone with the dark, the
+    fire is still warm, and the vale is yours to walk out of.</p>
+    <p id="win-stats" class="stats"></p>
+    <div class="buttons">
+      <button id="btn-win-again" class="primary">↻ Survive again</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
